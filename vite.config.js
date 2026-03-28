@@ -16,7 +16,16 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:3001', // your backend server
+        target: 'http://localhost:3000', // your backend server (Lab 9 port)
+        changeOrigin: true,
+      },
+      // Lab 9 endpoints
+      '/moods': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+      '/mood': {
+        target: 'http://localhost:3000',
         changeOrigin: true,
       }
     }

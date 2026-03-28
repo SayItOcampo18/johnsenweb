@@ -5,7 +5,10 @@ import { RouterLink, RouterView } from 'vue-router'
 <template>
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand">MindCare</div>
+      <RouterLink to="/home" class="brand">
+        <span class="brand-glyph">✦</span>
+        <span>MindCare</span>
+      </RouterLink>
 
       <nav class="navbar">
         <RouterLink to="/home">Home</RouterLink>
@@ -13,6 +16,10 @@ import { RouterLink, RouterView } from 'vue-router'
         <RouterLink to="/Wellness">Wellness</RouterLink>
         <RouterLink to="/Breathing">Breathing</RouterLink>
       </nav>
+
+      <div class="nav-cta">
+        <RouterLink to="/AiSupport" class="cta-btn">Talk to Aria →</RouterLink>
+      </div>
     </header>
 
     <main class="page-content">
@@ -24,53 +31,89 @@ import { RouterLink, RouterView } from 'vue-router'
 <style scoped>
 .app-shell {
   min-height: 100vh;
-  background: linear-gradient(135deg, #eef7f5, #f8fbff);
-  color: #1f2937;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
 }
 
 .topbar {
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 100;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 18px 40px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid #e5e7eb;
+  justify-content: space-between;
+  padding: 0 40px;
+  height: 68px;
+  background: rgba(8, 12, 20, 0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
 }
 
 .brand {
-  font-size: 22px;
-  font-weight: 700;
-  color: #2c7a6f;
-  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+
+.brand-glyph {
+  color: var(--teal);
+  font-size: 16px;
+  filter: drop-shadow(0 0 8px var(--teal-glow));
 }
 
 .navbar {
   display: flex;
-  gap: 24px;
+  gap: 6px;
 }
 
 .navbar a {
   text-decoration: none;
-  color: #4b5563;
-  font-weight: 600;
-  padding: 8px 0;
-  transition: 0.2s ease;
+  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 10px;
+  transition: all 0.2s;
 }
 
 .navbar a:hover {
-  color: #2c7a6f;
+  color: var(--text);
+  background: rgba(255,255,255,0.06);
 }
 
 .navbar a.router-link-active {
-  color: #2c7a6f;
-  border-bottom: 2px solid #2c7a6f;
+  color: var(--teal);
+  background: var(--teal-dim);
 }
 
+.cta-btn {
+  text-decoration: none;
+  background: linear-gradient(135deg, var(--teal), var(--purple));
+  color: #080c14;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 18px;
+  border-radius: 10px;
+  transition: opacity 0.2s, transform 0.15s;
+  white-space: nowrap;
+}
+
+.cta-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
 .page-content {
-  padding: 40px 20px;
+  flex: 1;
+}
+
+@media (max-width: 768px) {
+  .topbar { padding: 0 20px; }
+  .nav-cta { display: none; }
+  .navbar a { padding: 6px 10px; font-size: 13px; }
 }
 </style>
