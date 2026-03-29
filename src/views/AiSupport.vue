@@ -262,6 +262,7 @@ Your guidelines:
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            userName: this.userName,
             messages: [
               { role: 'system', content: systemPrompt },
               ...this.conversationHistory,

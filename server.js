@@ -1,62 +1,66 @@
 import express from "express";
 import dotenv from "dotenv";
 import fetch from "node-fetch";
+import path from "path";
+import { fileURLToPath } from "url";
+import pool, { initDb } from "./db.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 dotenv.config();
 
 const app = express();
 app.use(express.json());
 
-// --- LAB 9 DATABASE MOCK ---
-let moods = [
-  { id: 1, mood: "calm", timestamp: new Date().toISOString() },
-  { id: 2, mood: "happy", timestamp: new Date().toISOString() }
-];
+// Helper: Get or create user
+const getOrCreateUserId = async (name) => {
+  if (!name || name.trim() === "") return null;
+  const username = name.trim();
+  const res = await pool.query("INSERT INTO users (name) VALUES ($1) ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id", [username]);
+  return res.rows[0].id;
+};
 
-// Part 1: GET Request
-app.get("/moods", (req, res) => {
-  console.log("GET /moods requested (Fixed)");
-  res.status(200).json(moods);
+// Part 1: GET Request - All moods
+app.get("/moods", async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT m.*, u.name as user_name 
+      FROM mood_entries m 
+      LEFT JOIN users u ON m.user_id = u.id 
+      ORDER BY m.timestamp DESC
+    `);
+    res.status(200).json(result.rows);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch moods." });
+  }
 });
 
-// Part 1: POST Request
-app.post("/mood", (req, res) => {
-  const { mood } = req.body;
+// Part 1: POST Request - Submit mood
+app.post("/mood", async (req, res) => {
+  const { mood, userName } = req.body;
   
-  // Part 2: Edge Cases (Validation)
   if (!mood || mood.trim() === "") {
-    console.log("POST /mood: Empty input rejected");
     return res.status(400).json({ error: "Mood cannot be empty" });
   }
 
-  if (mood.length > 20) {
-    console.log("POST /mood: Long input rejected");
-    return res.status(400).json({ error: "Mood is too long (max 20 chars)" });
+  try {
+    const userId = await getOrCreateUserId(userName || "Anonymous");
+    const result = await pool.query(
+      "INSERT INTO mood_entries (user_id, mood) VALUES ($1, $2) RETURNING *",
+      [userId, mood]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to save mood." });
   }
-
-  const newMood = {
-    id: moods.length + 1,
-    mood: mood,
-    timestamp: new Date().toISOString()
-  };
-  
-  moods.push(newMood);
-  console.log(`POST /mood: Added "${mood}"`);
-  res.status(201).json(newMood);
 });
 
-// Part 3: Negative Testing (Handle unknown routes)
-// Express does this by default (404), but we can log it
-app.use((req, res, next) => {
-  if (!req.route) {
-    console.log(`404: Invalid endpoint accessed: ${req.url}`);
-  }
-  next();
-});
+// Removed negative testing middleware for production compatibility
 
 // --- EXISTING AI CHAT ENDPOINT ---
 app.post("/api/chat", async (req, res) => {
-  const { messages, prompt } = req.body;
+  const { messages, prompt, userName } = req.body;
   let chatMessages = messages && Array.isArray(messages) ? messages : (prompt ? [{ role: "user", content: prompt }] : null);
 
   if (!chatMessages) return res.status(400).json({ reply: "No messages provided." });
@@ -79,13 +83,34 @@ app.post("/api/chat", async (req, res) => {
     const data = await response.json();
     if (!response.ok) return res.status(response.status).json({ reply: data.error?.message || "Groq API failed." });
     
-    res.json({ reply: data.choices?.[0]?.message?.content || "No response." });
+    const reply = data.choices?.[0]?.message?.content || "No response.";
+
+    // Save interaction to DB if we have a prompt or last user message
+    const userText = prompt || (chatMessages[chatMessages.length - 1].role === "user" ? chatMessages[chatMessages.length - 1].content : "Conversation");
+    const userId = await getOrCreateUserId(userName || "Chat User");
+    await pool.query(
+      "INSERT INTO ai_response (user_id, prompt, response) VALUES ($1, $2, $3)",
+      [userId, userText, reply]
+    );
+
+    res.json({ reply });
   } catch (err) {
+    console.error(err);
     res.status(500).json({ reply: "Server error connecting to Groq." });
   }
 });
 
+// Serve frontend in production
+app.use(express.static(path.join(__dirname, "dist")));
+
+// Catch-all route to serve index.html for Vue Router (SPA)
+app.use((req, res) => {
+  const indexPath = path.join(__dirname, "dist", "index.html");
+  res.sendFile(indexPath);
+});
+
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Lab 9 Server running on http://localhost:${PORT}`);
+app.listen(PORT, async () => {
+  await initDb();
+  console.log(`MindCare Server running on http://localhost:${PORT}`);
 });

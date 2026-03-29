@@ -70,7 +70,10 @@ export default {
           headers: {
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({ prompt })
+          body: JSON.stringify({
+            prompt,
+            userName: this.name
+          })
         });
 
         const data = await response.json();
