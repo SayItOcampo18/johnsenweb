@@ -88,18 +88,27 @@ app.post("/api/chat", async (req, res) => {
     
     const reply = data.choices?.[0]?.message?.content || "No response.";
 
-    // Save interaction to DB if we have a prompt or last user message
-    const userText = prompt || (chatMessages[chatMessages.length - 1].role === "user" ? chatMessages[chatMessages.length - 1].content : "Conversation");
-    const userId = await getOrCreateUserId(userName || "Chat User");
-    await pool.query(
-      "INSERT INTO ai_response (user_id, prompt, response) VALUES ($1, $2, $3)",
-      [userId, userText, reply]
-    );
-
+    // Send the reply INSTANTLY so the user doesn't wait for the database
     res.json({ reply });
+
+    // Background task: Save to database (without blocking the client)
+    setTimeout(async () => {
+      try {
+        const userText = prompt || (chatMessages[chatMessages.length - 1].role === "user" ? chatMessages[chatMessages.length - 1].content : "Conversation");
+        const userId = await getOrCreateUserId(userName || "Chat User");
+        await pool.query(
+          "INSERT INTO ai_response (user_id, prompt, response) VALUES ($1, $2, $3)",
+          [userId, userText, reply]
+        );
+        console.log(">>> Background: AI interaction saved to DB.");
+      } catch (dbErr) {
+        console.error(">>> Background DB Error (AI interactions):", dbErr.message);
+      }
+    }, 0);
+
   } catch (err) {
-    console.error("Chat error", err);
-    res.status(500).json({ reply: "Server error connecting to Groq." });
+    console.error(">>> Chat error:", err);
+    res.status(500).json({ reply: "Aria is currently resting. Please try again in 30 seconds." });
   }
 });
 
