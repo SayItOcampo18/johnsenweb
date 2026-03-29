@@ -60,6 +60,8 @@
 import { RouterLink } from 'vue-router'
 import { ref } from 'vue'
 
+defineOptions({ name: 'HomeLanding' })
+
 const features = ref([
   {
     id: 1,

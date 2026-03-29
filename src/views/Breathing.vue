@@ -84,6 +84,8 @@
 <script setup>
 import { ref, computed, onUnmounted } from 'vue';
 
+defineOptions({ name: 'BreathingExercise' })
+
 const techniques = {
   box: {
     name: 'Box Breathing',

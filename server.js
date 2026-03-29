@@ -31,7 +31,7 @@ app.get("/moods", async (req, res) => {
       ORDER BY m.timestamp DESC
     `);
     res.status(200).json(result.rows);
-  } catch (err) {
+  } catch (_) {
     res.status(500).json({ error: "Failed to fetch moods." });
   }
 });
@@ -51,7 +51,7 @@ app.post("/mood", async (req, res) => {
       [userId, mood]
     );
     res.status(201).json(result.rows[0]);
-  } catch (err) {
+  } catch (_) {
     res.status(500).json({ error: "Failed to save mood." });
   }
 });
@@ -94,7 +94,7 @@ app.post("/api/chat", async (req, res) => {
     );
 
     res.json({ reply });
-  } catch (err) {
+  } catch (_) {
     console.error(err);
     res.status(500).json({ reply: "Server error connecting to Groq." });
   }

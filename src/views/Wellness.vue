@@ -113,6 +113,8 @@
 <script setup>
 import { ref, computed } from 'vue';
 
+defineOptions({ name: 'WellnessView' })
+
 const hoursSlept = ref(7.5);
 
 const habits = ref([
