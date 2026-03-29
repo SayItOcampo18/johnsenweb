@@ -13,6 +13,9 @@ dotenv.config();
 const app = express();
 app.use(express.json());
 
+// Deployment Health Check (Verifies the server is binding to the port)
+app.get("/health", (req, res) => res.status(200).json({ status: "ok" }));
+
 // Helper: Get or create user
 const getOrCreateUserId = async (name) => {
   if (!name || name.trim() === "") return null;
@@ -31,7 +34,8 @@ app.get("/moods", async (req, res) => {
       ORDER BY m.timestamp DESC
     `);
     res.status(200).json(result.rows);
-  } catch (_) {
+  } catch (err) {
+    console.error("Moods fetch error", err);
     res.status(500).json({ error: "Failed to fetch moods." });
   }
 });
@@ -51,12 +55,11 @@ app.post("/mood", async (req, res) => {
       [userId, mood]
     );
     res.status(201).json(result.rows[0]);
-  } catch (_) {
+  } catch (err) {
+    console.error("Mood save error", err);
     res.status(500).json({ error: "Failed to save mood." });
   }
 });
-
-// Removed negative testing middleware for production compatibility
 
 // --- EXISTING AI CHAT ENDPOINT ---
 app.post("/api/chat", async (req, res) => {
@@ -94,8 +97,8 @@ app.post("/api/chat", async (req, res) => {
     );
 
     res.json({ reply });
-  } catch (_) {
-    console.error(err);
+  } catch (err) {
+    console.error("Chat error", err);
     res.status(500).json({ reply: "Server error connecting to Groq." });
   }
 });
@@ -111,6 +114,25 @@ app.use((req, res) => {
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, async () => {
-  await initDb();
-  console.log(`MindCare Server running on http://localhost:${PORT}`);
+  console.log(`>>> Server sequence starting on port ${PORT}...`);
+  try {
+    if (process.env.DATABASE_URL) {
+      await initDb();
+      console.log(">>> Database connected successfully.");
+    } else {
+      console.warn(">>> WARNING: DATABASE_URL not found. Database features will be disabled.");
+    }
+    console.log(`>>> MindCare is LIVE at http://localhost:${PORT}`);
+  } catch (err) {
+    console.error(">>> CRITICAL ERROR during startup:", err.message);
+  }
+});
+
+// Prevent silent crashes in production
+process.on("unhandledRejection", (reason, promise) => {
+  console.error(">>> UNHANDLED REJECTION at:", promise, "reason:", reason);
+});
+
+process.on("uncaughtException", (err) => {
+  console.error(">>> UNCAUGHT EXCEPTION:", err);
 });

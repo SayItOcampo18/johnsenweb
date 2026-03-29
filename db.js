@@ -5,10 +5,13 @@ dotenv.config();
 
 const { Pool } = pg;
 
-// Use Railway's DATABASE_URL or local DATABASE_URL
+// Connection configuration with intelligent SSL handling
+const isProduction = process.env.NODE_ENV === "production" || (process.env.DATABASE_URL && !process.env.DATABASE_URL.includes("localhost"));
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.includes("localhost") ? false : { rejectUnauthorized: false }
+  ssl: isProduction ? { rejectUnauthorized: false } : false,
+  connectionTimeoutMillis: 5000, // 5 second timeout for fail-fast
 });
 
 export const initDb = async () => {
